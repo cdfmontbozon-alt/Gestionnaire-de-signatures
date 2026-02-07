@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestion de Présence CDF Montbozon.V1</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #64748b;
+            --danger-color: #ef4444;
+            --success-color: #22c55e;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-secondary: #6b7280;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        body { background-color: var(--bg-color); color: var(--text-main); padding-bottom: 80px; }
+
+        /* En-tête */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        header h1 { font-size: 1.2rem; font-weight: 600; }
+
+        /* Navigation par Onglets */
+        .tabs {
+            display: flex;
+            background: white;
+            padding: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px 5px;
+            border: none;
+            background: transparent;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+
+        /* Conteneur Principal */
+        main { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cartes */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .card h2 { font-size: 1.1rem; margin-bottom: 15px; color: var(--text-main); border-bottom: 2px solid #f3f4f6; padding-bottom: 10px; }
+
+        /* Formulaires */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: var(--text-secondary); font-weight: 500; }
+        
+        input[type="text"], input[type="date"], textarea, select {
+            width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 1rem;
+        }
+        textarea { min-height: 120px; resize: vertical; font-family: monospace; font-size: 0.8rem; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary-color); }
+
+        .checkbox-wrapper { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.9rem; cursor: pointer; }
+
+        /* Boutons */
+        .btn {
+            padding: 10px 20px; border: none; border-radius: 6px; font-weight: 500; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: white; border: 1px solid #d1d5db; color: var(--text-main); }
+        .btn-secondary:hover { background: #f9fafb; }
+        .btn-danger { background: var(--danger-color); color: white; padding: 6px 12px; font-size: 0.8rem; }
+        .btn-success { background-color: var(--success-color); color: white; }
+        .btn-dark { background-color: #374151; color: white; }
+        .btn-full { width: 100%; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; background: #9ca3af; color: white; border-color: #9ca3af; }
+
+        /* Action Group */
+        .action-group { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+
+        /* Liste Items */
+        .list-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; border-bottom: 1px solid #e5e7eb; flex-wrap: wrap; gap: 10px;
+        }
+        .list-item:last-child { border-bottom: none; }
+        
+        .item-info { flex-grow: 1; min-width: 200px; }
+        .item-info strong { display: block; font-size: 1rem; }
+        .item-info span { font-size: 0.85rem; color: var(--text-secondary); }
+
+        /* Sélecteur de statut */
+        .status-select {
+            padding: 5px; font-size: 0.9rem; border-radius: 4px; border: 1px solid #ccc; background: #fff; margin-right: 10px; min-width: 120px;
+        }
+
+        /* Historique Item Style */
+        .history-item {
+            border: 1px solid #e5e7eb;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .history-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+        .history-title { font-weight: bold; font-size: 1.1rem; color: var(--primary-color); }
+        .history-meta { font-size: 0.85rem; color: var(--text-secondary); }
+        .history-stats { display: flex; gap: 15px; margin-top: 10px; font-size: 0.9rem; }
+        .stat-badge { background: #f3f4f6; padding: 2px 8px; border-radius: 10px; }
+
+        /* Actions Bar (Bottom) */
+        .actions-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white; padding: 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            display: flex; justify-content: center; gap: 15px; z-index: 90;
+        }
+        .btn-print { background-color: var(--text-main); color: white; font-size: 1.1rem; padding: 12px 30px; width: auto; min-width: 200px; }
+
+        /* --- VUE SESSION --- */
+        #view-session { display: none; }
+        .session-header { background: var(--card-bg); padding: 20px; border-radius: var(--border-radius); box-shadow: var(--shadow); margin-bottom: 20px; border-left: 5px solid var(--primary-color); }
+        .session-title { font-size: 1.5rem; font-weight: 700; color: var(--primary-color); margin-bottom: 5px; }
+        .session-meta { color: var(--text-secondary); font-size: 1rem; margin-bottom: 15px; }
+        .session-list .list-item { background: white; border: 1px solid #e5e7eb; border-radius: var(--border-radius); margin-bottom: 15px; padding: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); align-items: stretch; }
+        .session-info { display: flex; flex-direction: column; justify-content: center; margin-bottom: 10px; }
+        .session-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center;
+            z-index: 2000; opacity: 0; visibility: hidden; transition: all 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: white; padding: 20px; border-radius: var(--border-radius);
+            width: 90%; max-width: 600px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; gap: 15px; max-height: 90vh; overflow-y: auto;
+        }
+        .canvas-container { border: 2px dashed #d1d5db; border-radius: 6px; background-color: #f9fafb; height: 200px; touch-action: none; cursor: crosshair; position: relative; }
+        canvas { width: 100%; height: 100%; display: block; }
+        .canvas-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #9ca3af; pointer-events: none; user-select: none; }
+        .signature-thumb { height: 20px; max-width: 50px; object-fit: contain; border-bottom: 1px solid #166534; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 80px; right: 20px; background: #333; color: white;
+            padding: 12px 20px; border-radius: 6px; opacity: 0; transform: translateY(-20px);
+            transition: all 0.3s; z-index: 3000; pointer-events: none;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        /* --- IMPRESSION (CORRIGÉ) --- */
+        @media print {
+            body { background: white !important; color: black !important; padding: 0 !important; margin: 0 !important; width: 100% !important; -webkit-print-color-adjust: exact; }
+            header, .tabs, .actions-bar, .no-print, .modal-overlay, .btn-back { display: none !important; }
+            #view-config, #tab-roster, #tab-history { display: none !important; }
+            #view-session { display: block !important; }
+            #print-header { display: block !important; margin-bottom: 20px; }
+            main { margin: 0 !important; padding: 0 !important; max-width: 100% !important; width: 100% !important; }
+            .session-header { display: none !important; } 
+            #print-header h1 { font-size: 24pt; text-align: center; text-transform: uppercase; margin-bottom: 10px; }
+            .print-info-row { display: flex; justify-content: space-between; font-size: 12pt; margin-top: 10px; border-bottom: 1px solid black; padding-bottom: 10px; }
+            .print-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            .print-table th, .print-table td { border: 1px solid black; padding: 8px; text-align: left; font-size: 11pt; vertical-align: middle; }
+            .print-table th { background-color: #f0f0f0 !important; border-bottom: 2px solid black; font-weight: bold; text-transform: uppercase; padding-top: 10px; padding-bottom: 10px; }
+            .col-num { width: 5%; } .col-name { width: 30%; } .col-role { width: 20%; } .col-status { width: 15%; text-align: center; } .col-sig { width: 30%; height: 60px; }
+            .sig-img-print { max-width: 100%; max-height: 50px; display: block; margin: 0 auto; }
+        }
+        #print-header { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gestion de Présences CDF Montbozon.V1</h1>
+    </header>
+
+    <!-- Onglets -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="window.switchTab('sheet')">Feuille de présences</button>
+        <button class="tab-btn" onclick="window.switchTab('roster')">Participants</button>
+        <button class="tab-btn" onclick="window.switchTab('history')">Sauvegardes</button>
+    </div>
+
+    <main>
+        <!-- ONGLET 1 : FEUILLE DE PRÉSENCE -->
+        <div id="tab-sheet" class="tab-content active">
+            <!-- VUE 1 : CONFIGURATION -->
+            <div id="view-config">
+                <section class="card">
+                    <h2>1. Détails de l'événement</h2>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label>Nom de l'événement</label>
+                            <input type="text" id="eventName" placeholder="Ex: Réunion Hebdo">
+                        </div>
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="eventDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Lieu</label>
+                            <input type="text" id="eventLocation" placeholder="Salle...">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>2. Ajouter des participants</h2>
+                    <div class="action-group">
+                        <button class="btn btn-secondary btn-full" onclick="window.addAllRosterToSheet()">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            Tout ajouter depuis le carnet
+                        </button>
+                    </div>
+                    <div style="text-align:center; color:#999; font-size:0.8rem; margin: 5px 0 15px 0;">-- OU --</div>
+
+                    <div class="form-group">
+                        <label>Nom & Prénom</label>
+                        <input type="text" id="newParticipantName" list="rosterSuggestions" placeholder="Tapez un nom..." autocomplete="off">
+                        <datalist id="rosterSuggestions"></datalist>
+                    </div>
+                    <div class="form-group">
+                        <label>Fonction</label>
+                        <input type="text" id="newParticipantRole" placeholder="Ex: Stagiaire">
+                    </div>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="saveToRosterCheck">
+                        <span>Ajouter ce contact au carnet (Cloud)</span>
+                    </label>
+                    <div style="margin-top: 15px;">
+                        <button class="btn btn-primary btn-full" onclick="window.addParticipantToSheet()">Ajouter à la liste</button>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>Aperçu de la liste <span id="countBadge" style="font-size:0.8rem; background:#e5e7eb; padding:2px 6px; border-radius:4px;">0</span></h2>
+                    <div id="sheetList">
+                        <div style="text-align: center; color: #9ca3af; padding: 20px;">La liste est vide.</div>
+                    </div>
+                </section>
+
+                <div style="text-align: center; margin: 30px 0;">
+                    <button class="btn btn-success" style="font-size: 1.2rem; padding: 15px 40px;" onclick="window.startSession()">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Ouvrir la session de signature
+                    </button>
+                </div>
+            </div>
+
+            <!-- VUE 2 : SESSION ACTIVE -->
+            <div id="view-session">
+                <div class="session-header">
+                    <button class="btn btn-secondary btn-back" onclick="window.endSession()" style="margin-bottom: 15px;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                        Modifier la configuration
+                    </button>
+                    <div class="session-title" id="sessionTitle">Titre Événement</div>
+                    <div class="session-meta" id="sessionMeta">Date | Lieu</div>
+                    <div style="margin-top: 20px; display: flex; gap: 10px;">
+                         <button class="btn btn-secondary" onclick="window.addQuickParticipant()">+ Ajouter un retardataire</button>
+                    </div>
+                </div>
+
+                <div id="sheetListSession" class="session-list"></div>
+            </div>
+
+        </div>
+
+        <!-- ONGLET 2 : CARNET D'ADRESSES -->
+        <div id="tab-roster" class="tab-content">
+            <section class="card">
+                <h2>Importation en masse</h2>
+                <div class="form-group">
+                    <label>Collez votre liste ici</label>
+                    <textarea id="bulkImportText" placeholder="Jean Dupont, RH&#10;Paul Martin, Tech"></textarea>
+                    <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">Format : Nom, Rôle (séparateurs : , ; ou tabulation)</div>
+                </div>
+                <div class="action-group">
+                    <button class="btn btn-primary btn-full" onclick="window.processBulkImport('roster')">Importer dans le Carnet</button>
+                    <button class="btn btn-secondary btn-full" onclick="window.processBulkImport('sheet')">Importer vers la Feuille actuelle</button>
+                </div>
+            </section>
+            <section class="card">
+                <h2>Ajouter un contact unique</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nom & Prénom</label>
+                        <input type="text" id="rosterName">
+                    </div>
+                    <div class="form-group">
+                        <label>Fonction par défaut</label>
+                        <input type="text" id="rosterRole">
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-full" onclick="window.addToRoster()">Enregistrer dans le Cloud</button>
+            </section>
+            <section class="card">
+                <h2>Contacts Cloud <span id="rosterCountBadge" style="font-size:0.8rem; background:#e5e7eb; padding:2px 6px; border-radius:4px;">0</span></h2>
+                <div id="rosterList"></div>
+            </section>
+        </div>
+
+        <!-- ONGLET 3 : SAUVEGARDES -->
+        <div id="tab-history" class="tab-content">
+            <section class="card">
+                <h2>Sauvegarder la feuille actuelle</h2>
+                <p style="color:var(--text-secondary); margin-bottom:15px;">Cette action sauvegardera sur Firebase.</p>
+                <button class="btn btn-success btn-full" onclick="window.saveCurrentSheet()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                    Sauvegarder sur le Cloud
+                </button>
+            </section>
+            <section class="card">
+                <h2>Historique Cloud</h2>
+                <div id="historyList">
+                    <div style="text-align: center; color: #9ca3af; padding: 20px;">Chargement...</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- En-tête Impression -->
+        <div id="print-header">
+            <h1 id="printTitle">Titre</h1>
+            <div class="print-info-row">
+                <span><strong>Date :</strong> <span id="printDate"></span></span>
+                <span><strong>Lieu :</strong> <span id="printLocation"></span></span>
+            </div>
+            <table class="print-table">
+                <thead>
+                    <tr>
+                        <th class="col-num">#</th>
+                        <th class="col-name">Nom & Prénom</th>
+                        <th class="col-role">Fonction</th>
+                        <th class="col-status">Statut</th>
+                        <th class="col-sig">Signature</th>
+                    </tr>
+                </thead>
+                <tbody id="printTableBody"></tbody>
+            </table>
+        </div>
+
+    </main>
+
+    <div class="actions-bar no-print">
+        <button class="btn btn-print" onclick="window.printSheet()">Imprimer / PDF</button>
+    </div>
+
+    <!-- Modal Signature -->
+    <div class="modal-overlay" id="signatureModal">
+        <div class="modal-content">
+            <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>Signature</h3>
+                <span id="signingForName" style="color: var(--primary-color); font-weight: bold;"></span>
+            </div>
+            <div class="canvas-container" id="canvasContainer">
+                <div class="canvas-placeholder">Signez ici</div>
+                <canvas id="signatureCanvas"></canvas>
+            </div>
+            <div class="modal-actions" style="display:flex; justify-content:space-between;">
+                <button class="btn" style="background:#e5e7eb;" onclick="window.clearCanvas()">Effacer</button>
+                <button class="btn btn-primary" onclick="window.saveSignature()">Valider</button>
+                <button class="btn" style="background:#e5e7eb;" onclick="window.closeModal()">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Message</div>
+
+    <!-- MODULE SCRIPT POUR FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, push, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // ==========================================
+        // --- CONFIGURATION FIREBASE (À ÉDITER) ---
+        // ==========================================
+        
+        // REMPLACEZ LES LIGNES CI-DESSOUS PAR VOTRE CONFIGURATION
+        const firebaseConfig = {
+  apiKey: "AIzaSyBHGTFfIkboSrSAOPiBNzsGkV58ge5CU6w",
+  authDomain: "gestion-de-presences.firebaseapp.com",
+  databaseURL: "https://gestion-de-presences-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "gestion-de-presences",
+  storageBucket: "gestion-de-presences.firebasestorage.app",
+  messagingSenderId: "712728060751",
+  appId: "1:712728060751:web:c12c7a40bad28780f09b3a"
+};
+
+        // ==========================================
+        // --- FIN DE LA CONFIGURATION ---
+        // ==========================================
+
+        // --- VARIABLES GLOBALES ---
+        window.sheetParticipants = []; 
+        window.roster = []; 
+        window.savedSheets = []; 
+        window.currentSignId = null;
+        
+        let db = null;
+        let isFirebaseActive = false;
+
+        // --- INITIALISATION ---
+        function initFirebase() {
+            if (firebaseConfig.apiKey === "VOTRE_API_KEY_ICI") {
+                alert("ATTENTION : Vous n'avez pas configuré Firebase. \n\nVeuillez ouvrir ce fichier avec un éditeur de texte et remplacer les valeurs.");
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getDatabase(app);
+                isFirebaseActive = true;
+                console.log("Firebase connecté avec succès !");
+                loadRoster(); 
+                loadSavedSheets();
+            } catch (e) {
+                console.error("Erreur connexion Firebase", e);
+                alert("Erreur lors de la connexion à Firebase. Vérifiez votre configuration dans le code HTML.");
+            }
+        }
+
+        // --- FONCTIONS FIREBASE ---
+
+        async function saveRosterToCloud() {
+            if(!isFirebaseActive) return;
+            try {
+                await set(ref(db, 'roster'), window.roster);
+            } catch(e) { console.error(e); }
+        }
+
+        function loadRoster() {
+            if(!isFirebaseActive) return;
+            const rosterRef = ref(db, 'roster');
+            onValue(rosterRef, (snapshot) => {
+                const data = snapshot.val();
+                window.roster = data ? data : [];
+                window.renderRoster(); 
+                window.updateDatalist();
+            });
+        }
+
+        async function loadSavedSheets() {
+            if(!isFirebaseActive) return;
+            const snapshot = await get(ref(db, 'history'));
+            const data = snapshot.val();
+            window.savedSheets = data ? Object.values(data).sort((a,b) => b.savedAt - a.savedAt) : [];
+            window.renderHistory();
+        }
+
+        async function saveSheetToCloud(newSave) {
+            if(!isFirebaseActive) return;
+            try {
+                const newSheetRef = push(ref(db, 'history'));
+                await set(newSheetRef, newSave);
+                window.showToast("Sauvegardé sur le Cloud !");
+            } catch(e) { console.error(e); window.showToast("Erreur de sauvegarde"); }
+        }
+
+        async function deleteSheetFromCloud(id) {
+            if(!isFirebaseActive) return;
+            const snapshot = await get(ref(db, 'history'));
+            const data = snapshot.val();
+            if(data) {
+                const keyToDelete = Object.keys(data).find(key => data[key].id === id);
+                if(keyToDelete) {
+                    await remove(ref(db, 'history/' + keyToDelete));
+                    window.showToast("Supprimé du Cloud");
+                }
+            }
+        }
+
+        // --- LOGIQUE APPLICATION ---
+        
+        window.switchTab = function(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            const index = ['sheet', 'roster', 'history'].indexOf(tabName);
+            if(index >= 0) document.querySelectorAll('.tab-btn')[index].classList.add('active');
+        };
+
+        window.startSession = function() {
+            const name = document.getElementById('eventName').value.trim();
+            if(!name) { window.showToast("Veuillez nommer l'événement."); return; }
+            if(window.sheetParticipants.length === 0) { window.showToast("Ajoutez au moins un participant."); return; }
+            document.getElementById('sessionTitle').textContent = name;
+            document.getElementById('sessionMeta').textContent = `${document.getElementById('eventDate').value} | ${document.getElementById('eventLocation').value}`;
+            document.getElementById('view-config').style.display = 'none';
+            document.getElementById('view-session').style.display = 'block';
+            window.renderSheetSession();
+        };
+
+        window.endSession = function() {
+            document.getElementById('view-session').style.display = 'none';
+            document.getElementById('view-config').style.display = 'block';
+            window.renderSheet();
+        };
+
+        window.addQuickParticipant = function() {
+            const name = prompt("Nom du retardataire :");
+            if(name) {
+                window.sheetParticipants.push({ id: Date.now(), name: name, role: "Invité", status: 'present', signature: null, signedAt: null });
+                window.renderSheetSession();
+                window.showToast("Ajouté !");
+            }
+        };
+
+        window.saveCurrentSheet = async function() {
+            const name = document.getElementById('eventName').value.trim();
+            if (!name) { window.showToast("Nommez l'événement avant de sauvegarder."); return; }
+            if (window.sheetParticipants.length === 0) { window.showToast("La liste est vide."); return; }
+
+            const newSave = {
+                id: Date.now(),
+                eventName: name,
+                eventDate: document.getElementById('eventDate').value,
+                eventLocation: document.getElementById('eventLocation').value,
+                participants: JSON.parse(JSON.stringify(window.sheetParticipants)),
+                savedAt: new Date().toISOString()
+            };
+
+            if(isFirebaseActive) {
+                await saveSheetToCloud(newSave);
+                window.switchTab('history');
+            }
+        };
+
+        window.deleteSavedSheet = async function(id) {
+            if(!confirm("Supprimer définitivement cette sauvegarde ?")) return;
+            if(isFirebaseActive) {
+                await deleteSheetFromCloud(id);
+                loadSavedSheets();
+            }
+        };
+
+        window.loadSheet = function(id) {
+            const s = window.savedSheets.find(x => x.id === id);
+            if (!s) return;
+            if (window.sheetParticipants.length > 0 && !confirm("La feuille actuelle sera écrasée. Continuer ?")) return;
+            document.getElementById('eventName').value = s.eventName;
+            document.getElementById('eventDate').value = s.eventDate;
+            document.getElementById('eventLocation').value = s.eventLocation;
+            window.sheetParticipants = JSON.parse(JSON.stringify(s.participants));
+            window.renderSheet();
+            window.switchTab('sheet');
+            window.showToast("Feuille chargée.");
+        };
+
+        window.printSavedSheet = function(id) {
+            const s = window.savedSheets.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('printTitle').textContent = s.eventName;
+            document.getElementById('printDate').textContent = s.eventDate;
+            document.getElementById('printLocation').textContent = s.eventLocation;
+            const tbody = document.getElementById('printTableBody'); tbody.innerHTML = '';
+            s.participants.forEach((p, i) => {
+                let statusLabel = p.status === 'present' ? "Présent(e)" : (p.status === 'excused' ? "Excusé(e)" : "Absent(e)");
+                let sigHtml = (p.status === 'present' && p.signature && p.signature.length > 50) ? `<img src="${p.signature}" class="sig-img-print" alt="Signature">` : "";
+                tbody.innerHTML += `<tr><td>${i+1}</td><td><strong>${window.escapeHtml(p.name)}</strong></td><td>${window.escapeHtml(p.role)}</td><td class="col-status">${statusLabel}</td><td class="col-sig">${sigHtml}</td></tr>`;
+            });
+            // FIX IMPRESSION : Délai pour laisser le temps au navigateur de dessiner les images
+            setTimeout(() => { window.print(); }, 500);
+        };
+
+        window.renderHistory = function() {
+            const container = document.getElementById('historyList');
+            container.innerHTML = '';
+            if (window.savedSheets.length === 0) { container.innerHTML = '<div style="text-align: center; color: #9ca3af; padding: 20px;">Aucune sauvegarde.</div>'; return; }
+
+            window.savedSheets.forEach(s => {
+                const total = s.participants.length;
+                const present = s.participants.filter(p => p.status === 'present').length;
+                const absent = s.participants.filter(p => p.status === 'absent').length;
+                const excused = s.participants.filter(p => p.status === 'excused').length;
+                const dateStr = new Date(s.savedAt).toLocaleDateString('fr-FR') + ' ' + new Date(s.savedAt).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'});
+
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div class="history-header">
+                        <div class="history-title">${window.escapeHtml(s.eventName)}</div>
+                        <div class="history-meta">Sauvegardé le ${dateStr}</div>
+                    </div>
+                    <div class="history-meta" style="margin-bottom:8px;">
+                        ${s.eventDate ? `📅 ${s.eventDate}` : ''} ${s.eventLocation ? `📍 ${window.escapeHtml(s.eventLocation)}` : ''}
+                    </div>
+                    <div class="history-stats">
+                        <span class="stat-badge">Total: ${total}</span>
+                        <span class="stat-badge" style="background:#dcfce7; color:#166534;">Présents: ${present}</span>
+                        <span class="stat-badge" style="background:#fee2e2; color:#991b1b;">Absents: ${absent}</span>
+                        <span class="stat-badge" style="background:#fef3c7; color:#92400e;">Excusés: ${excused}</span>
+                    </div>
+                    <div style="margin-top:15px; display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="btn btn-dark" onclick="window.printSavedSheet(${s.id})" title="Imprimer cette sauvegarde">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        </button>
+                        <button class="btn btn-primary" style="flex:1" onclick="window.loadSheet(${s.id})">Ouvrir</button>
+                        <button class="btn btn-danger" onclick="window.deleteSavedSheet(${s.id})">Supprimer</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        };
+
+        window.updateParticipantStatus = function(id, newStatus) {
+            const p = window.sheetParticipants.find(x => x.id === id);
+            if (p) { p.status = newStatus; window.renderSheet(); window.renderSheetSession(); }
+        };
+
+        window.processBulkImport = function(destination) {
+            const text = document.getElementById('bulkImportText').value;
+            if (!text.trim()) { window.showToast("Le champ est vide"); return; }
+            const lines = text.split('\n');
+            let addedCount = 0;
+            lines.forEach(line => {
+                line = line.trim(); if (!line) return;
+                let name = line; let role = "";
+                const separators = [',', ';', '\t'];
+                for (let sep of separators) {
+                    if (line.includes(sep)) {
+                        const parts = line.split(sep);
+                        name = parts[0].trim();
+                        role = parts.slice(1).join(' ').trim();
+                        break;
+                    }
+                }
+                if (!name) return;
+                if (destination === 'roster') {
+                    const exists = window.roster.find(r => r.name.toLowerCase() === name.toLowerCase());
+                    if (!exists) { window.roster.push({ id: Date.now() + Math.random(), name, role }); addedCount++; }
+                } else if (destination === 'sheet') {
+                    window.sheetParticipants.push({ id: Date.now() + Math.random(), name, role, status: 'present', signature: null, signedAt: null });
+                    addedCount++;
+                }
+            });
+            if (addedCount > 0) {
+                if (destination === 'roster') { 
+                    saveRosterToCloud(); 
+                    window.renderRoster(); 
+                    window.showToast(`${addedCount} contacts ajoutés au carnet`); 
+                }
+                else { 
+                    window.renderSheet(); 
+                    window.showToast(`${addedCount} participants ajoutés à la feuille`); 
+                }
+                document.getElementById('bulkImportText').value = '';
+            } else { window.showToast("Aucun nouveau contact"); }
+        };
+
+        window.addToRoster = function() {
+            const nameInput = document.getElementById('rosterName');
+            const roleInput = document.getElementById('rosterRole');
+            const name = nameInput.value.trim(); const role = roleInput.value.trim();
+            if (!name) { window.showToast("Le nom est requis"); return; }
+            window.roster.push({ id: Date.now(), name, role }); 
+            saveRosterToCloud();
+            nameInput.value = ''; roleInput.value = ''; 
+            window.renderRoster(); 
+            window.showToast("Contact ajouté");
+        };
+
+        window.removeFromRoster = function(id) { 
+            if(confirm("Supprimer ?")) { 
+                window.roster = window.roster.filter(r => r.id !== id); 
+                saveRosterToCloud();
+                window.renderRoster(); 
+            } 
+        };
+
+        window.renderRoster = function() {
+            const container = document.getElementById('rosterList');
+            document.getElementById('rosterCountBadge').textContent = window.roster.length;
+            container.innerHTML = '';
+            if(window.roster.length === 0) { container.innerHTML = '<div style="text-align:center; color:#999; padding:10px;">Vide</div>'; return; }
+            window.roster.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `<div class="item-info"><strong>${window.escapeHtml(p.name)}</strong><span>${window.escapeHtml(p.role)}</span></div><button class="btn btn-danger" onclick="window.removeFromRoster(${p.id})">Supprimer</button>`;
+                container.appendChild(div);
+            });
+        };
+
+        window.updateDatalist = function() {
+            const datalist = document.getElementById('rosterSuggestions'); datalist.innerHTML = '';
+            window.roster.forEach(p => { const option = document.createElement('option'); option.value = p.name; option.dataset.role = p.role; datalist.appendChild(option); });
+        };
+
+        window.addAllRosterToSheet = function() {
+            if(window.roster.length === 0) { window.showToast("Carnet vide"); return; }
+            if(!confirm(`Ajouter ${window.roster.length} contacts ?`)) return;
+            window.roster.forEach(r => { window.sheetParticipants.push({ id: Date.now() + Math.random(), name: r.name, role: r.role, status: 'present', signature: null, signedAt: null }); });
+            window.renderSheet(); window.showToast(`${window.roster.length} importés`);
+        };
+
+        document.getElementById('newParticipantName').addEventListener('input', function(e) {
+            const val = e.target.value; const found = window.roster.find(r => r.name === val);
+            if(found) document.getElementById('newParticipantRole').value = found.role;
+        });
+
+        window.addParticipantToSheet = function() {
+            const nameIn = document.getElementById('newParticipantName'); const roleIn = document.getElementById('newParticipantRole');
+            const name = nameIn.value.trim(); const role = roleIn.value.trim();
+            if (!name) { window.showToast("Nom requis"); return; }
+            window.sheetParticipants.push({ id: Date.now(), name, role, status: 'present', signature: null, signedAt: null });
+            if (document.getElementById('saveToRosterCheck').checked) {
+                const exists = window.roster.find(r => r.name.toLowerCase() === name.toLowerCase());
+                if (!exists) { window.roster.push({ id: Date.now() + 1, name, role }); saveRosterToCloud(); }
+                document.getElementById('saveToRosterCheck').checked = false;
+            }
+            nameIn.value = ''; roleIn.value = ''; window.renderSheet();
+        };
+
+        window.removeFromSheet = function(id) { window.sheetParticipants = window.sheetParticipants.filter(p => p.id !== id); window.renderSheet(); };
+
+        window.renderSheet = function() {
+            const container = document.getElementById('sheetList');
+            document.getElementById('countBadge').textContent = window.sheetParticipants.length;
+            container.innerHTML = '';
+            if (window.sheetParticipants.length === 0) { container.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">La liste est vide.</div>'; return; }
+
+            window.sheetParticipants.forEach((p, index) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                let statusOptions = `
+                    <option value="present" ${p.status === 'present' ? 'selected' : ''}>Présent(e)</option>
+                    <option value="excused" ${p.status === 'excused' ? 'selected' : ''}>Excusé(e)</option>
+                    <option value="absent" ${p.status === 'absent' ? 'selected' : ''}>Absent(e)</option>
+                `;
+                const canSign = p.status === 'present';
+                const signBtnAttr = canSign ? `onclick="window.openSignatureModal(${p.id})"` : 'disabled';
+                const signBtnText = p.signature ? 'Re-signer' : 'Signer';
+
+                div.innerHTML = `
+                    <div class="item-info">
+                        <strong>${index + 1}. ${window.escapeHtml(p.name)}</strong>
+                        <span>${window.escapeHtml(p.role)}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;" class="no-print">
+                        <select class="status-select" onchange="window.updateParticipantStatus(${p.id}, this.value)">${statusOptions}</select>
+                        <button class="btn ${canSign ? 'btn-primary' : 'btn-secondary'}" style="padding:6px 12px; font-size:0.8rem;" ${signBtnAttr}>${signBtnText}</button>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            ${p.signature ? `<img src="${p.signature}" class="signature-thumb">` : '<span class="signature-badge">-</span>'}
+                        </div>
+                        <button class="btn btn-danger" onclick="window.removeFromSheet(${p.id})">&times;</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        };
+
+        window.renderSheetSession = function() {
+            const container = document.getElementById('sheetListSession');
+            container.innerHTML = '';
+            if (window.sheetParticipants.length === 0) { container.innerHTML = '<div style="text-align:center; color:#999;">Aucun participant.</div>'; return; }
+
+            window.sheetParticipants.forEach((p, index) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                let statusOptions = `
+                    <option value="present" ${p.status === 'present' ? 'selected' : ''}>Présent(e)</option>
+                    <option value="excused" ${p.status === 'excused' ? 'selected' : ''}>Excusé(e)</option>
+                    <option value="absent" ${p.status === 'absent' ? 'selected' : ''}>Absent(e)</option>
+                `;
+                const canSign = p.status === 'present';
+                const signBtnAttr = canSign ? `onclick="window.openSignatureModal(${p.id})"` : 'disabled';
+                const signBtnText = p.signature ? 'Modifier signature' : 'Signer';
+
+                div.innerHTML = `
+                    <div style="flex-grow:1;">
+                        <div class="session-info">
+                            <strong style="font-size:1.1rem;">${window.escapeHtml(p.name)}</strong>
+                            <span style="color:var(--text-secondary);">${window.escapeHtml(p.role)}</span>
+                        </div>
+                        <div class="session-actions">
+                            <select class="status-select" style="width:auto;" onchange="window.updateParticipantStatus(${p.id}, this.value)">${statusOptions}</select>
+                            <button class="btn ${canSign ? 'btn-primary' : 'btn-secondary'}" style="flex:1; padding:12px;" ${signBtnAttr}>
+                                ${p.signature ? '✓ Signé' : 'Signer'}
+                            </button>
+                        </div>
+                    </div>
+                    ${p.signature ? `<img src="${p.signature}" style="height:30px; border-bottom:1px solid #ccc; display:block; width:100%; margin-top:10px;">` : ''}
+                    <button class="btn btn-danger" style="position:absolute; top:10px; right:10px; padding:4px 8px;" onclick="window.removeFromSheet(${p.id})">&times;</button>
+                `;
+                div.style.position = 'relative';
+                container.appendChild(div);
+            });
+        };
+
+        // --- SIGNATURE ---
+        const canvas = document.getElementById('signatureCanvas'); const ctx = canvas.getContext('2d');
+        let isDrawing = false, hasSigned = false;
+        ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
+
+        function getCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+            const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+            return {x, y};
+        }
+        function startDrawing(e) { e.preventDefault(); isDrawing = true; hasSigned = false; const {x,y} = getCoords(e); ctx.beginPath(); ctx.moveTo(x,y); document.querySelector('.canvas-placeholder').style.display='none'; }
+        function draw(e) { if(!isDrawing) return; e.preventDefault(); const {x,y} = getCoords(e); ctx.lineTo(x,y); ctx.stroke(); hasSigned = true; }
+        function stopDrawing() { isDrawing = false; }
+        window.resizeCanvas = function() { 
+            const container = document.getElementById('canvasContainer'); 
+            canvas.width = container.offsetWidth; canvas.height = container.offsetHeight; 
+            ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
+        }
+        window.clearCanvas = function() { ctx.clearRect(0,0,canvas.width,canvas.height); hasSigned = false; document.querySelector('.canvas-placeholder').style.display='block'; }
+
+        window.openSignatureModal = function(id) {
+            const p = window.sheetParticipants.find(x => x.id === id);
+            if (!p || p.status !== 'present') { window.showToast("Signature réservée aux présents."); return; }
+            window.currentSignId = id;
+            document.getElementById('signingForName').textContent = p.name;
+            document.getElementById('signatureModal').classList.add('active');
+            setTimeout(window.resizeCanvas, 50);
+            window.clearCanvas();
+        };
+        window.closeModal = function() { document.getElementById('signatureModal').classList.remove('active'); window.currentSignId = null; };
+        window.saveSignature = function() {
+            if(!hasSigned) { window.showToast("Veuillez signer"); return; }
+            const p = window.sheetParticipants.find(x => x.id === window.currentSignId);
+            if(p) {
+                p.signature = canvas.toDataURL();
+                p.signedAt = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+                if(document.getElementById('view-session').style.display === 'block') window.renderSheetSession();
+                else window.renderSheet();
+                window.showToast("Signature enregistrée");
+                window.closeModal();
+            }
+        };
+
+        // --- IMPRESSION ---
+        window.printSheet = function() {
+            if(window.sheetParticipants.length === 0) { window.showToast("Liste vide"); return; }
+            document.getElementById('printTitle').textContent = document.getElementById('eventName').value;
+            document.getElementById('printDate').textContent = document.getElementById('eventDate').value;
+            document.getElementById('printLocation').textContent = document.getElementById('eventLocation').value;
+            
+            const tbody = document.getElementById('printTableBody'); tbody.innerHTML = '';
+            window.sheetParticipants.forEach((p, i) => {
+                let statusLabel = p.status === 'present' ? "Présent(e)" : (p.status === 'excused' ? "Excusé(e)" : "Absent(e)");
+                let sigHtml = (p.status === 'present' && p.signature && p.signature.length > 50) ? `<img src="${p.signature}" class="sig-img-print" alt="Signature">` : "";
+                tbody.innerHTML += `<tr><td>${i+1}</td><td><strong>${window.escapeHtml(p.name)}</strong></td><td>${window.escapeHtml(p.role)}</td><td class="col-status">${statusLabel}</td><td class="col-sig">${sigHtml}</td></tr>`;
+            });
+            // FIX IMPRESSION : Délai pour laisser le temps au navigateur de dessiner les images
+            setTimeout(() => { window.print(); }, 500);
+        };
+
+        window.showToast = function(msg) {
+            const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+            setTimeout(()=>t.classList.remove('show'), 3000);
+        };
+        window.escapeHtml = function(t) { return t ? t.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#039;'}[m])) : ''; };
+
+        // Démarrage
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('eventDate').value = new Date().toISOString().split('T')[0];
+            
+            // Canvas listeners
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('touchstart', startDrawing, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', stopDrawing);
+            window.addEventListener('resize', window.resizeCanvas);
+
+            // Init App
+            initFirebase();
+        });
+
+    </script>
+</body>
+</html>
